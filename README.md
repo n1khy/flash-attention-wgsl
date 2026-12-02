@@ -2,8 +2,8 @@
 
 [![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
 
-[![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://nff747.github.io/flash-attention-wgsl/)
-[![CI](https://github.com/nff747/flash-attention-wgsl/actions/workflows/ci.yml/badge.svg)](https://github.com/nff747/flash-attention-wgsl/actions/workflows/ci.yml)
+[![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://n1khy.github.io/flash-attention-wgsl/)
+[![CI](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml/badge.svg)](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL-orange.svg)](https://www.w3.org/TR/webgpu/)
 
@@ -184,8 +184,8 @@ npm run bench
 
 ## License
 
-Apache 2.0 © [nff747](https://github.com/nff747)
+Apache 2.0 © [n1khy](https://github.com/n1khy)
 
 ---
 
-*A component of the [Lunar Paradox](https://lunarparadox.com) applied systems & graphics laboratory. Engineered by nff747.*
+*A component of the [Lunar Paradox](https://lunarparadox.com) applied systems & graphics laboratory. Engineered by n1khy.*
