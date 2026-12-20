@@ -57,7 +57,7 @@
   },
   "homepage": "https://lunarparadox.com",
   "devDependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.12",
     "@webgpu/types": "^0.1.74",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
