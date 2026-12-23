@@ -3,7 +3,7 @@
 [![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
 
 [![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://n1khy.github.io/flash-attention-wgsl/)
-[![CI](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml/badge.svg)](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/codeql.yml/badge.svg)](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL-orange.svg)](https://www.w3.org/TR/webgpu/)
 

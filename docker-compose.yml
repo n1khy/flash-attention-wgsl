@@ -1,6 +1,0 @@
-services:
-  flash-attention-wgsl:
-    build: .
-    container_name: flash-attention-wgsl-dev
-    volumes:
-      - .:/app
