@@ -3,106 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>flash-attention-wgsl: Hardware-Tiled Online Softmax Visualizer</title>
+  <title>flash-attention-wgsl</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="badge">WGSL COMPUTE KERNEL</div>
-      <h1>flash-attention-wgsl</h1>
-      <p class="subtitle">Hardware-Tiled Online Softmax FlashAttention-2 Compute Engine in WebGPU & WGSL</p>
+  <main class="shell">
+    <header class="masthead">
+      <div class="masthead-top">
+        <h1>flash-attention-wgsl</h1>
+        <span class="meta">FlashAttention-2 · Online Softmax · WGSL</span>
+      </div>
+      <p class="lede">
+        Block-tiled attention that keeps intermediate scores inside workgroup SRAM instead of materializing an N × N matrix.
+      </p>
     </header>
 
-    <div class="grid-layout">
-      <!-- SRAM Tiling Visualizer -->
-      <div class="card">
-        <div class="card-title">
-          <span>⚡ SRAM Workgroup Tiling & Causal Masking</span>
-        </div>
-        <div class="controls-row">
-          <button id="prev-step-btn" class="secondary">◀ Prev</button>
-          <button id="next-step-btn">Next Step ▶</button>
-          <button id="auto-play-btn" class="secondary">Auto Play</button>
-          <button id="reset-btn" class="secondary">Reset</button>
+    <section class="workspace" aria-label="Tiled attention stepper">
+      <div class="pane pane-canvas">
+        <div class="pane-head">
+          <span class="label">Attention Grid</span>
+          <span class="hint">Click any tile · Arrows · Space</span>
         </div>
 
-        <div class="matrix-canvas-container">
-          <canvas id="tile-canvas" width="360" height="360"></canvas>
+        <div class="canvas-wrap">
+          <canvas id="tile-canvas" width="420" height="420" aria-label="6 by 6 causal attention tile grid"></canvas>
         </div>
-        <div style="font-size: 0.75rem; color: #64748b; margin-top: 8px; text-align: center;">
-          Vertical: Query Blocks (Br) | Horizontal: Key/Value Blocks (Bc) | Grey: Causal Skipped
+
+        <div class="toolbar">
+          <button id="prev-step-btn" class="btn" type="button">Previous</button>
+          <button id="next-step-btn" class="btn btn-primary" type="button">Next</button>
+          <button id="auto-play-btn" class="btn" type="button">Play</button>
+          <button id="reset-btn" class="btn btn-ghost" type="button">Reset</button>
         </div>
       </div>
 
-      <!-- Online Softmax State Machine -->
-      <div class="card">
-        <div class="card-title">
-          <span>📐 Online Softmax State Machine</span>
+      <div class="pane pane-inspector">
+        <div class="pane-head">
+          <span class="label">Row State</span>
+          <span id="step-counter" class="mono muted">1 / 36</span>
         </div>
 
-        <div class="state-display">
-          <div class="state-row">
-            <span class="state-label">Step Index</span>
-            <span id="step-counter" class="state-value">1 / 36</span>
+        <dl class="readout">
+          <div class="readout-row">
+            <dt>Tile</dt>
+            <dd id="active-tile" class="mono">Q=0 · K/V=0</dd>
           </div>
-          <div class="state-row">
-            <span class="state-label">Active Tile</span>
-            <span id="active-tile" class="state-value">Block (Q=0, K/V=0)</span>
+          <div class="readout-row">
+            <dt>Status</dt>
+            <dd id="tile-status" class="mono">Active</dd>
           </div>
-          <div class="state-row">
-            <span class="state-label">Tile Execution Status</span>
-            <span id="tile-status" class="state-value">ACTIVE</span>
+          <div class="readout-row">
+            <dt>Block max (m_block)</dt>
+            <dd id="state-m-block" class="mono">0.0000</dd>
           </div>
-          <div class="state-row">
-            <span class="state-label">Running Row Max (m_i)</span>
-            <span id="state-m" class="state-value">0.0000</span>
+          <div class="readout-row">
+            <dt>Previous max (m_prev)</dt>
+            <dd id="state-m-prev" class="mono">-∞</dd>
           </div>
-          <div class="state-row">
-            <span class="state-label">Rescale Factor (alpha = exp(m_prev - m_new))</span>
-            <span id="state-alpha" class="state-value">1.0000</span>
+          <div class="readout-row">
+            <dt>Running max (m_new)</dt>
+            <dd id="state-m" class="mono">0.0000</dd>
           </div>
-          <div class="state-row">
-            <span class="state-label">Running Normalizer (l_i)</span>
-            <span id="state-l" class="state-value">1.0000</span>
+          <div class="readout-row">
+            <dt>Rescale factor (α)</dt>
+            <dd id="state-alpha" class="mono">0.0000</dd>
           </div>
-        </div>
+          <div class="readout-row">
+            <dt>Normalizer (l_prev → l_new)</dt>
+            <dd id="state-l" class="mono">0.0000 → 0.0000</dd>
+          </div>
+        </dl>
 
-        <div class="formula-box">
-          <strong>Online Softmax Recurrence (Milakov & Gimelshteyn 2018):</strong><br/>
-          m^(j) = max(m^(j-1), rowmax(S^(j)))<br/>
-          alpha = exp(m^(j-1) - m^(j))<br/>
-          l^(j) = alpha * l^(j-1) + sum(exp(S^(j) - m^(j)))<br/>
-          O^(j) = alpha * O^(j-1) + P^(j) @ V^(j)<br/>
-          Final O = O / l
-        </div>
-      </div>
-    </div>
+        <pre class="equation" aria-label="Online softmax recurrence">m = max(m_prev, max(S_ij))
+α = exp(m_prev - m)
+l = α · l_prev + sum(exp(S_ij - m))
+O = α · O_prev + exp(S_ij - m) · V_j</pre>
 
-    <!-- Memory Scaling & OOM Ceiling -->
-    <div class="grid-layout">
-      <div class="card">
-        <div class="card-title">
-          <span>📊 VRAM Consumption: Naive O(N²) vs FlashAttention O(N)</span>
-        </div>
-        <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px;">
-          Red = Naive Attention intermediate buffers (S, P matrix). Blue = FlashAttention-2.
+        <p class="footnote">
+          Real scaled dot-product logits computed from seeded Q, K tensors (B=1, H=1, N=24, d=16, Br=4, Bc=4).
+          Row accumulators reset at each new Q block.
         </p>
-        <div id="memory-chart" class="chart-container"></div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="pane">
+        <div class="pane-head">
+          <span class="label">Theoretical VRAM Footprint</span>
+          <span class="hint">B=1 · H=16 · d=64 · f32</span>
+        </div>
+        <div id="memory-chart" class="chart" role="img" aria-label="Naive versus FlashAttention theoretical VRAM chart"></div>
+        <div class="legend">
+          <span><i class="swatch swatch-naive"></i>Naive O(N²)</span>
+          <span><i class="swatch swatch-flash"></i>Flash O(N)</span>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>🚀 Live Execution & Hardware Probe</span>
+      <div class="pane">
+        <div class="pane-head">
+          <span class="label">Numerical Parity Check</span>
+          <span id="webgpu-status" class="mono muted">Probing WebGPU…</span>
         </div>
-        <div id="webgpu-status" style="font-family: monospace; font-size: 0.85rem; margin-bottom: 14px;">
-          Checking WebGPU...
+        <p class="copy">
+          Runs both naive scaled dot-product attention and tiled FlashAttention on the same seeded tensors (B=1, H=4, N=128, d=32, causal=true) and reports measured max absolute error.
+        </p>
+        <div class="toolbar">
+          <button id="run-verify-btn" class="btn btn-primary" type="button">Run Parity Check</button>
         </div>
-        <button id="run-webgpu-btn">Run FlashAttention Verification</button>
-        <pre id="gpu-run-log" style="margin-top: 14px; background: #060910; border: 1px solid #232e42; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 0.8rem; color: #38bdf8; min-height: 100px; white-space: pre-wrap;"></pre>
+        <pre id="gpu-run-log" class="log">Ready.</pre>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script type="module" src="./visualizer.ts"></script>
 </body>
