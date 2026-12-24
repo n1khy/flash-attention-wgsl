@@ -5,6 +5,9 @@
 
 import {
   createRandomTensor4D,
+  naiveAttention,
+  flashAttentionCPU,
+  maxAbsoluteError,
   benchmarkCPUAttention,
   computeAttentionComplexity,
   estimateMemoryScaling
@@ -43,6 +46,13 @@ async function runBenchmarks() {
       blockSizeC: 32
     };
 
+    const naiveOut = naiveAttention(Q, K, V, config);
+    const flashOut = flashAttentionCPU(Q, K, V, config);
+    const measuredMaxErr = maxAbsoluteError(naiveOut.output.data, flashOut.output.data);
+    if (!Number.isFinite(measuredMaxErr)) {
+      throw new Error(`Non-finite max error detected at seqLen=${seqLen}: ${measuredMaxErr}`);
+    }
+
     const naiveBench = benchmarkCPUAttention(Q, K, V, config, 'naive', 3, 1);
     const flashBench = benchmarkCPUAttention(Q, K, V, config, 'flash', 3, 1);
 
@@ -51,6 +61,7 @@ async function runBenchmarks() {
     const naiveMs = naiveBench.meanMs.toFixed(2);
     const flashMs = flashBench.meanMs.toFixed(2);
     const hbmSavings = `${complexity.hbmSpeedupFactor.toFixed(1)}x`;
+    const errText = measuredMaxErr.toExponential(2);
 
     console.log(
       seqLen.toString().padEnd(8) +
@@ -58,7 +69,7 @@ async function runBenchmarks() {
       `${naiveMs} ms`.padEnd(14) +
       `${flashMs} ms`.padEnd(14) +
       hbmSavings.padEnd(14) +
-      '< 1e-5'.padEnd(14)
+      errText.padEnd(14)
     );
   }
 
@@ -95,4 +106,7 @@ async function runBenchmarks() {
   console.log('✓ Benchmark execution completed successfully.\n');
 }
 
-runBenchmarks().catch(console.error);
+runBenchmarks().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

@@ -3,11 +3,14 @@
 [![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
 
 [![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://n1khy.github.io/flash-attention-wgsl/)
+[![CI](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml/badge.svg)](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/codeql.yml/badge.svg)](https://github.com/n1khy/flash-attention-wgsl/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL-orange.svg)](https://www.w3.org/TR/webgpu/)
 
 Hardware-tiled, online-softmax **FlashAttention-2** compute engine in WebGPU & WGSL. Eliminates $O(N^2)$ intermediate attention matrix materialization by computing scaled dot-product attention in high-speed on-chip SRAM (`var<workgroup>` memory) with exact mathematical parity to standard attention ($\epsilon < 10^{-5}$).
+
+> **Scope & Limitations:** Built for WebGPU browser inference, visualization, and learning how online-softmax tiling maps to WGSL. It is **not** a drop-in replacement for CUDA FlashAttention-2/3 or cuDNN on discrete server GPUs. GPU execution requires a WebGPU-capable browser/runtime; Node.js tests and benchmarks run against the CPU reference engines.
 
 ---
 
@@ -74,9 +77,20 @@ For a given row $i$ and block step $j \in [1 \dots T_c]$:
 
 ---
 
-## Memory Footprint & Out-of-Memory (OOM) Thresholds
+## Measured CPU Reference Benchmark & Theoretical Memory Scaling
 
-Measured VRAM footprint across sequence lengths ($B = 1, H = 16, d = 64, \text{float32}$):
+Measured CPU reference run (`npm run bench`, `Batch=1, Heads=4, HeadDim=32, Causal=true, Br=32, Bc=32`, Linux Node.js):
+
+| SeqLen | FLOPs (M) | Naive (ms) | Flash (ms) | Theoretical HBM Saved | Measured Max Abs Error |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 64 | 1.07 | 6.84 ms | 8.02 ms | 3.0× | `5.96e-8` |
+| 128 | 4.29 | 5.76 ms | 4.56 ms | 3.3× | `5.96e-8` |
+| 256 | 17.17 | 25.82 ms | 18.19 ms | 3.6× | `5.96e-8` |
+| 512 | 68.68 | 92.11 ms | 64.46 ms | 3.8× | `5.96e-8` |
+
+*Note: At `SeqLen=64` on CPU, tiling overhead makes the naive baseline slightly faster. Timings above are CPU reference timings (not GPU kernel timings); real WebGPU speedups vary by adapter and driver.*
+
+Theoretical VRAM footprint across sequence lengths ($B = 1, H = 16, d = 64, \text{float32}$):
 
 | Sequence Length ($N$) | Naive Attention VRAM | FlashAttention-2 VRAM | VRAM Saved (%) | WebGPU 128 MB Limit Status |
 |:---:|:---:|:---:|:---:|:---:|
@@ -176,7 +190,11 @@ npm test
 # Run typecheck
 npm run typecheck
 
-# Run benchmark suite
+# Build library and static demo bundle
+npm run build
+npm run build:demo
+
+# Run benchmark suite (measures max abs error vs naive attention)
 npm run bench
 ```
 
